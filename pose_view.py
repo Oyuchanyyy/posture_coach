@@ -25,6 +25,33 @@ def tilt(landmarks, w, h):
     angle = math.degrees(math.atan2(dy, dx))
 
     return angle
+
+def distance(landmarks, w, h):
+
+    left_ear = landmarks[7]
+    right_ear = landmarks[8]
+    left_sh = landmarks[11]
+    right_sh = landmarks[12]
+
+    # ピクセルの耳と肩の真ん中の点
+    center_ear = (left_ear.y + right_ear.y) / 2 * h
+    center_sh = (left_sh.y + right_sh.y) / 2 * h
+
+    # 縦の距離
+    ver_dis = center_sh / center_ear
+
+    # 肩幅
+    sh_width = abs(left_sh.x - right_sh.x) / x * w
+
+    try:
+
+        # 顔と肩の比率
+        ratio = ver_dis / sh_width
+    except ZeroDivisionError:
+
+        ratio = 0.0
+
+    return ratio
     
 cap = cv2.VideoCapture(0)
 
@@ -45,6 +72,7 @@ options = vision.PoseLandmarkerOptions(
 landmarker = vision.PoseLandmarker.create_from_options(options)
 
 tilt_angle = 0.0
+neck_ratio = 0.0
 
 # ここからMediaPipeのメイン処理
 while True:
@@ -84,11 +112,13 @@ while True:
             # 点を描く
             cv2.circle(frame, (x, y), 5, (0, 255, 0), -1)
 
-        # 傾きの角度
+        # 傾きの角度と首の比率
         tilt_angle = tilt(landmarks, w, h)
+        neck_ratio = distance(landmarks, w, h)
 
     # データ表示  
-    cv2.putText(frame, f"tilt: {tilt_angle:.1f}", (10, 30), cv2.FONT_HERSHEY_SIMPLEX, 0.8, (0, 255, 0), 2)
+    cv2.putText(frame, f"tilt: {tilt_angle:.2f}", (10, 30), cv2.FONT_HERSHEY_SIMPLEX, 0.8, (0, 255, 0), 2)
+    cv2.putText(frame, f"ratio: {neck_ratio:.2f}", (10, 60), cv2.FONT_HERSHEY_SIMPLEX, 0.8, (0, 255, 0), 2)
 
     # 点の表示
     cv2.imshow("Posture Coach", frame)
