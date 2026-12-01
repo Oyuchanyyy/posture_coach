@@ -3,7 +3,29 @@ import mediapipe as mp
 from mediapipe.tasks import python
 from mediapipe.tasks.python import vision
 import cv2
+import math
 
+# 肩の傾き
+def tilt(landmarks, w, h):
+
+    left = landmarks[11]
+    right = landmarks[12]
+
+    # 割合をピクセルに直す
+    lx = left.x * w
+    ly = left.y * h
+    rx = right.x * w
+    ry = right.y * h
+
+    # 横と縦の差
+    dx = abs(lx - rx)
+    dy = abs(ly - ry)
+
+    # 角度の計算
+    angle = math.degrees(math.atan2(dy, dx))
+
+    return angle
+    
 cap = cv2.VideoCapture(0)
 
 # 0=鼻、7=左耳、8=右耳、11=左肩、12=右肩
@@ -22,6 +44,8 @@ options = vision.PoseLandmarkerOptions(
 )
 landmarker = vision.PoseLandmarker.create_from_options(options)
 
+tilt_angle = 0.0
+
 # ここからMediaPipeのメイン処理
 while True:
 
@@ -33,7 +57,7 @@ while True:
 
         print("can not catch movie")
         break
-        
+
     # カメラ反転
     frame = cv2.flip(frame, 1)
 
@@ -43,11 +67,10 @@ while True:
     timestamp_ms = int(time.monotonic() * 1000)
     result = landmarker.detect_for_video(mp_image, timestamp_ms)
 
-    # 体の点をそれぞれに取り出す
-    for i in body_num:
-
-        # ランドマークを取得
-        if result.pose_landmarks:
+    if result.pose_landmarks:
+    
+        # 体の点をそれぞれに取り出す
+        for i in body_num:
 
             # result.pose_landmarks[0]は人数指定、landmarks[i]で部位指定
             landmarks = result.pose_landmarks[0]
@@ -59,11 +82,17 @@ while True:
             y = int(body.y * h)
 
             # 点を描く
-            cv2.circle(frame, (x, y), 5, (0, 255, 0), -1)  
+            cv2.circle(frame, (x, y), 5, (0, 255, 0), -1)
 
-    # 表示
+        # 傾きの角度
+        tilt_angle = tilt(landmarks, w, h)
+
+    # データ表示  
+    cv2.putText(frame, f"tilt: {tilt_angle:.1f}", (10, 30), cv2.FONT_HERSHEY_SIMPLEX, 0.8, (0, 255, 0), 2)
+
+    # 点の表示
     cv2.imshow("Posture Coach", frame)
-
+    
     # qを押したら終了
     if cv2.waitKey(1) & 0xFF == ord("q"):
         break
