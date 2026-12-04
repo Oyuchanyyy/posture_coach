@@ -38,10 +38,10 @@ def distance(landmarks, w, h):
     center_sh = (left_sh.y + right_sh.y) / 2 * h
 
     # 縦の距離
-    ver_dis = center_sh / center_ear
+    ver_dis = center_sh - center_ear
 
     # 肩幅
-    sh_width = abs(left_sh.x - right_sh.x) / x * w
+    sh_width = abs(left_sh.x - right_sh.x) * w
 
     try:
 
@@ -58,7 +58,7 @@ cap = cv2.VideoCapture(0)
 # 0=鼻、7=左耳、8=右耳、11=左肩、12=右肩
 body_num = [0, 7, 8, 11, 12]
 
-# カメラが開かなかったエラー
+# カメラが開かなかったらエラー
 if not cap.isOpened():
     print("can not open camera")
     exit()
@@ -71,8 +71,18 @@ options = vision.PoseLandmarkerOptions(
 )
 landmarker = vision.PoseLandmarker.create_from_options(options)
 
+calib_time = 0
 tilt_angle = 0.0
 neck_ratio = 0.0
+ave_angle = None
+ave_ratio = None
+diff_angle = 0.0
+diff_ratio = 0.0
+calib_angle = []
+calib_ratio = []
+caliblating = False
+
+print("cキーでキャリブレーション")
 
 # ここからMediaPipeのメイン処理
 while True:
@@ -116,16 +126,56 @@ while True:
         tilt_angle = tilt(landmarks, w, h)
         neck_ratio = distance(landmarks, w, h)
 
-    # データ表示  
+    # qを押したら終了
+    key = cv2.waitKey(1) & 0xFF
+    
+    if key == ord("q"):
+    
+        break
+
+    # cを押してかつcaliblating = Falseならキャリブレーション開始
+    if key == ord("c") and not caliblating:
+
+        # 初期化
+        calib_time = 0
+        calib_angle = []
+        calib_ratio = []
+        caliblating = True
+        
+        print("キャリブレーション中・・・")
+    
+    # キャリブレーションの保存
+    if caliblating:
+
+        calib_angle.append(tilt_angle)
+        calib_ratio.append(neck_ratio)
+
+        calib_time += 1
+
+        # 90フレーム（約3秒）経ったら終了
+        if calib_time >= 90:
+            
+            # 首の角度と比率の平均
+            ave_angle = sum(calib_angle) / len(calib_angle)
+            ave_ratio = sum(calib_ratio) / len(calib_ratio)
+
+            print("キャリブレーション完了")
+            caliblating = False
+        
+    # 角度と比率の平均の値が入ってなければ入らない
+    if ave_angle is not None and ave_ratio is not None:
+
+        # キャリブレーションとリアルタイムの姿勢の差
+        diff_angle = ave_angle - tilt_angle
+        diff_ratio = ave_ratio - neck_ratio
+
+    # データ表示
     cv2.putText(frame, f"tilt: {tilt_angle:.2f}", (10, 30), cv2.FONT_HERSHEY_SIMPLEX, 0.8, (0, 255, 0), 2)
     cv2.putText(frame, f"ratio: {neck_ratio:.2f}", (10, 60), cv2.FONT_HERSHEY_SIMPLEX, 0.8, (0, 255, 0), 2)
-
+    cv2.putText(frame, f"diff_angle: {diff_angle:.2f}", (10, 90), cv2.FONT_HERSHEY_SIMPLEX, 0.8, (0, 255, 0), 2)
+    cv2.putText(frame, f"diff_ratio: {diff_ratio:.2f}", (10, 120), cv2.FONT_HERSHEY_SIMPLEX, 0.8, (0, 255, 0), 2)
     # 点の表示
     cv2.imshow("Posture Coach", frame)
-    
-    # qを押したら終了
-    if cv2.waitKey(1) & 0xFF == ord("q"):
-        break
 
 # カメラを閉じる
 cap.release()
