@@ -47,11 +47,31 @@ def distance(landmarks, w, h):
 
         # 顔と肩の比率
         ratio = ver_dis / sh_width
+        
     except ZeroDivisionError:
 
         ratio = 0.0
 
     return ratio
+
+def ratio_score(base_ratio, now_ratio):
+
+    # 縮んだ割合
+    per_ratio = (base_ratio - now_ratio) / base_ratio
+
+    # 0 < per_ratio < 100
+    max(0, per_ratio)
+    min(100, per_ratio)
+
+    # 縮んだ割合1%ごとに-5点
+    ratio_point = int(per_ratio) * -5
+
+    return ratio_point
+
+def angle_score(base_angle, now_angle):
+
+
+
     
 cap = cv2.VideoCapture(0)
 
@@ -169,11 +189,15 @@ while True:
         diff_angle = ave_angle - tilt_angle
         diff_ratio = ave_ratio - neck_ratio
 
+        ratio_score(ave_ratio, neck_ratio)
+        angle_score(ave_angle, tilt_angle)
+
     # データ表示
     cv2.putText(frame, f"tilt: {tilt_angle:.2f}", (10, 30), cv2.FONT_HERSHEY_SIMPLEX, 0.8, (0, 255, 0), 2)
     cv2.putText(frame, f"ratio: {neck_ratio:.2f}", (10, 60), cv2.FONT_HERSHEY_SIMPLEX, 0.8, (0, 255, 0), 2)
     cv2.putText(frame, f"diff_angle: {diff_angle:.2f}", (10, 90), cv2.FONT_HERSHEY_SIMPLEX, 0.8, (0, 255, 0), 2)
     cv2.putText(frame, f"diff_ratio: {diff_ratio:.2f}", (10, 120), cv2.FONT_HERSHEY_SIMPLEX, 0.8, (0, 255, 0), 2)
+    
     # 点の表示
     cv2.imshow("Posture Coach", frame)
 
