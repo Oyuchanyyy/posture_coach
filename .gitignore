@@ -221,3 +221,6 @@ __marimo__/
 
 # Streamlit
 .streamlit/secrets.toml
+
+# 姿勢の記録（個人データ）
+posture_log.csv

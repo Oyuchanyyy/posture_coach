@@ -4,6 +4,7 @@ from mediapipe.tasks import python
 from mediapipe.tasks.python import vision
 import cv2
 import math
+import csv
 
 # 肩の傾き
 def tilt(landmarks, w, h):
@@ -77,6 +78,10 @@ def ratio_score(ratio):
     
 cap = cv2.VideoCapture(0)
 
+f = open("posture_log.csv", "w", newline="")
+writer = csv.writer(f)
+writer.writerow(["sec", "score"])
+
 # 0=鼻、7=左耳、8=右耳、11=左肩、12=右肩
 body_num = [0, 7, 8, 11, 12]
 
@@ -107,6 +112,8 @@ total_score = 100
 bad_start = None
 show_debug = False
 
+log_start = None
+last_log = None
 
 print("cキーでキャリブレーション")
 
@@ -208,6 +215,19 @@ while True:
         total_score = int(max(0, total_score))
         total_score = int(min(100, total_score))
 
+        now = time.monotonic()
+
+        # 値を.csvに保存
+        if log_start is None:
+
+            log_start = now
+
+        if last_log is None or now - last_log >= 1.0:
+
+            elapsed = int(now - log_start)
+            writer.writerow([elapsed, total_score])
+            last_log = now
+        
     # スコア70未満が5秒続いたら警告
     if total_score < 70:
 
@@ -251,6 +271,8 @@ while True:
     
     # 点の表示
     cv2.imshow("Posture Coach", frame)
+
+f.close()
 
 # カメラを閉じる
 cap.release()
