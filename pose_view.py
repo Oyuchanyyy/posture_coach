@@ -105,6 +105,8 @@ calib_ratio = []
 calibrating = False
 total_score = 100
 bad_start = None
+show_debug = False
+
 
 print("cキーでキャリブレーション")
 
@@ -167,6 +169,11 @@ while True:
         calibrating = True
         
         print("キャリブレーション中・・・")
+
+    # dを押したらデータ表示
+        if key == ord("d"):
+    
+            show_debug = not show_debug
     
     # キャリブレーションの保存
     if calibrating: 
@@ -227,15 +234,20 @@ while True:
 
     else:
 
+        # 開発者用データの表示
         status = f"Score: {total_score}"
 
-    # データ表示
-    cv2.putText(frame, f"tilt: {tilt_angle:.2f}", (10, 30), cv2.FONT_HERSHEY_SIMPLEX, 0.8, (0, 255, 0), 2)
-    cv2.putText(frame, f"ratio: {neck_ratio:.2f}", (10, 60), cv2.FONT_HERSHEY_SIMPLEX, 0.8, (0, 255, 0), 2)
-    cv2.putText(frame, f"diff_angle: {diff_angle:.2f}", (10, 90), cv2.FONT_HERSHEY_SIMPLEX, 0.8, (0, 255, 0), 2)
-    cv2.putText(frame, f"diff_ratio: {diff_ratio:.2f}", (10, 120), cv2.FONT_HERSHEY_SIMPLEX, 0.8, (0, 255, 0), 2)
-    cv2.putText(frame, f"total_score: {total_score}", (10, 150), cv2.FONT_HERSHEY_SIMPLEX, 0.8, (0, 255, 0), 2)
-    cv2.putText(frame, status, (10, 250), cv2.FONT_HERSHEY_SIMPLEX, 1.0, (255, 255, 255), 2)
+    # 開発者用データ表示
+    if show_debug:
+            
+        cv2.putText(frame, f"tilt: {tilt_angle:.2f}", (10, 30), cv2.FONT_HERSHEY_SIMPLEX, 0.8, (0, 255, 0), 2)
+        cv2.putText(frame, f"ratio: {neck_ratio:.2f}", (10, 60), cv2.FONT_HERSHEY_SIMPLEX, 0.8, (0, 255, 0), 2)
+        cv2.putText(frame, f"diff_angle: {diff_angle:.2f}", (10, 90), cv2.FONT_HERSHEY_SIMPLEX, 0.8, (0, 255, 0), 2)
+        cv2.putText(frame, f"diff_ratio: {diff_ratio:.2f}", (10, 120), cv2.FONT_HERSHEY_SIMPLEX, 0.8, (0, 255, 0), 2)
+        cv2.putText(frame, f"total_score: {total_score}", (10, 150), cv2.FONT_HERSHEY_SIMPLEX, 0.8, (0, 255, 0), 2)
+
+    # 画面状態の表示
+    cv2.putText(frame, status, (10, 250), cv2.FONT_HERSHEY_SIMPLEX, 1.0, (0, 255, 0), 2)
     
     # 点の表示
     cv2.imshow("Posture Coach", frame)
