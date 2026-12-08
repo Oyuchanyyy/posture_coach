@@ -102,7 +102,7 @@ diff_angle = 0.0
 diff_ratio = 0.0
 calib_angle = []
 calib_ratio = []
-caliblating = False
+calibrating = False
 total_score = 100
 bad_start = None
 
@@ -157,23 +157,24 @@ while True:
     
         break
 
-    # cを押してかつcaliblating = Falseならキャリブレーション開始
-    if key == ord("c") and not caliblating:
+    # cを押してかつcalibrating = Falseならキャリブレーション開始
+    if key == ord("c") and not calibrating:
 
         # 初期化
         calib_start = time.monotonic()
         calib_angle = []
         calib_ratio = []
-        caliblating = True
+        calibrating = True
         
         print("キャリブレーション中・・・")
     
     # キャリブレーションの保存
-    if caliblating: 
+    if calibrating: 
     
         calib_angle.append(tilt_angle)
         calib_ratio.append(neck_ratio)
-        
+
+        # 3秒経ったらキャリブレーション終了
         if time.monotonic() - calib_start >= 3.0:
             
             # 首の角度と比率の平均
@@ -181,7 +182,7 @@ while True:
             ave_ratio = sum(calib_ratio) / len(calib_ratio)
 
             print("キャリブレーション完了")
-            caliblating = False
+            calibrating = False
         
     # 角度と比率の平均の値が入ってなければ入らない
     if ave_angle is not None and ave_ratio is not None:
@@ -200,7 +201,7 @@ while True:
         total_score = int(max(0, total_score))
         total_score = int(min(100, total_score))
 
-    # スコア70未満が5秒続いたら
+    # スコア70未満が5秒続いたら警告
     if total_score < 70:
 
         if bad_start is None:
@@ -215,12 +216,26 @@ while True:
 
         cv2.putText(frame, "Fix your posture!", (10, 200), cv2.FONT_HERSHEY_SIMPLEX, 1.0, (0, 0, 255), 3)
 
+    # キャリブレーションの案内
+    if calibrating:
+
+        status = "Calibrating..."     
+
+    elif ave_angle is None:
+    
+        status = "Press C to calibrate"
+
+    else:
+
+        status = f"Score: {total_score}"
+
     # データ表示
     cv2.putText(frame, f"tilt: {tilt_angle:.2f}", (10, 30), cv2.FONT_HERSHEY_SIMPLEX, 0.8, (0, 255, 0), 2)
     cv2.putText(frame, f"ratio: {neck_ratio:.2f}", (10, 60), cv2.FONT_HERSHEY_SIMPLEX, 0.8, (0, 255, 0), 2)
     cv2.putText(frame, f"diff_angle: {diff_angle:.2f}", (10, 90), cv2.FONT_HERSHEY_SIMPLEX, 0.8, (0, 255, 0), 2)
     cv2.putText(frame, f"diff_ratio: {diff_ratio:.2f}", (10, 120), cv2.FONT_HERSHEY_SIMPLEX, 0.8, (0, 255, 0), 2)
     cv2.putText(frame, f"total_score: {total_score}", (10, 150), cv2.FONT_HERSHEY_SIMPLEX, 0.8, (0, 255, 0), 2)
+    cv2.putText(frame, status, (10, 250), cv2.FONT_HERSHEY_SIMPLEX, 1.0, (255, 255, 255), 2)
     
     # 点の表示
     cv2.imshow("Posture Coach", frame)
