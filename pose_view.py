@@ -47,31 +47,33 @@ def distance(landmarks, w, h):
 
         # 顔と肩の比率
         ratio = ver_dis / sh_width
-        
+
     except ZeroDivisionError:
 
         ratio = 0.0
 
     return ratio
 
-def ratio_score(base_ratio, now_ratio):
+def angle_score(angle):
 
-    # 縮んだ割合
-    per_ratio = (base_ratio - now_ratio) / base_ratio
+    # お手本との角度の差
+    angle_point = angle * 5
 
-    # 0 < per_ratio < 100
-    max(0, per_ratio)
-    min(100, per_ratio)
+    return angle_point
+
+def ratio_score(ratio):
+
+    # %に直す
+    ratio *= 100
+
+    # 0 < ratio < 100
+    ratio = int(max(0, ratio))
+    ratio = int(min(100, ratio))
 
     # 縮んだ割合1%ごとに-5点
-    ratio_point = int(per_ratio) * -5
+    ratio_point = ratio * 5
 
-    return ratio_point
-
-def angle_score(base_angle, now_angle):
-
-
-
+    return ratio_point    
     
 cap = cv2.VideoCapture(0)
 
@@ -101,6 +103,7 @@ diff_ratio = 0.0
 calib_angle = []
 calib_ratio = []
 caliblating = False
+total_score = 100
 
 print("cキーでキャリブレーション")
 
@@ -186,17 +189,25 @@ while True:
     if ave_angle is not None and ave_ratio is not None:
 
         # キャリブレーションとリアルタイムの姿勢の差
-        diff_angle = ave_angle - tilt_angle
+        diff_angle = abs(ave_angle - tilt_angle)
         diff_ratio = ave_ratio - neck_ratio
 
-        ratio_score(ave_ratio, neck_ratio)
-        angle_score(ave_angle, tilt_angle)
+        # 首の縮んだ割合
+        per_ratio = (ave_ratio - neck_ratio) / ave_ratio
+
+        # 姿勢のスコア（減点方式）
+        total_score = 100 - ratio_score(per_ratio) - angle_score(diff_angle)
+
+        # 0 < total_score < 100
+        total_score = int(max(0, total_score))
+        total_score = int(min(100, total_score))
 
     # データ表示
     cv2.putText(frame, f"tilt: {tilt_angle:.2f}", (10, 30), cv2.FONT_HERSHEY_SIMPLEX, 0.8, (0, 255, 0), 2)
     cv2.putText(frame, f"ratio: {neck_ratio:.2f}", (10, 60), cv2.FONT_HERSHEY_SIMPLEX, 0.8, (0, 255, 0), 2)
     cv2.putText(frame, f"diff_angle: {diff_angle:.2f}", (10, 90), cv2.FONT_HERSHEY_SIMPLEX, 0.8, (0, 255, 0), 2)
     cv2.putText(frame, f"diff_ratio: {diff_ratio:.2f}", (10, 120), cv2.FONT_HERSHEY_SIMPLEX, 0.8, (0, 255, 0), 2)
+    cv2.putText(frame, f"total_score: {total_score}", (10, 150), cv2.FONT_HERSHEY_SIMPLEX, 0.8, (0, 255, 0), 2)
     
     # 点の表示
     cv2.imshow("Posture Coach", frame)
