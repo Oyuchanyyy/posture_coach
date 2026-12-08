@@ -93,7 +93,7 @@ options = vision.PoseLandmarkerOptions(
 )
 landmarker = vision.PoseLandmarker.create_from_options(options)
 
-calib_time = 0
+calib_start = None
 tilt_angle = 0.0
 neck_ratio = 0.0
 ave_angle = None
@@ -104,6 +104,7 @@ calib_angle = []
 calib_ratio = []
 caliblating = False
 total_score = 100
+bad_start = None
 
 print("cキーでキャリブレーション")
 
@@ -160,7 +161,7 @@ while True:
     if key == ord("c") and not caliblating:
 
         # 初期化
-        calib_time = 0
+        calib_start = time.monotonic()
         calib_angle = []
         calib_ratio = []
         caliblating = True
@@ -168,15 +169,12 @@ while True:
         print("キャリブレーション中・・・")
     
     # キャリブレーションの保存
-    if caliblating:
-
+    if caliblating: 
+    
         calib_angle.append(tilt_angle)
         calib_ratio.append(neck_ratio)
-
-        calib_time += 1
-
-        # 90フレーム（約3秒）経ったら終了
-        if calib_time >= 90:
+        
+        if time.monotonic() - calib_start >= 3.0:
             
             # 首の角度と比率の平均
             ave_angle = sum(calib_angle) / len(calib_angle)
@@ -201,6 +199,21 @@ while True:
         # 0 < total_score < 100
         total_score = int(max(0, total_score))
         total_score = int(min(100, total_score))
+
+    # スコア70未満が5秒続いたら
+    if total_score < 70:
+
+        if bad_start is None:
+
+            bad_start = time.monotonic()
+
+    else:
+
+        bad_start = None
+
+    if bad_start is not None and time.monotonic() - bad_start >= 5.0:
+
+        cv2.putText(frame, "Fix your posture!", (10, 200), cv2.FONT_HERSHEY_SIMPLEX, 1.0, (0, 0, 255), 3)
 
     # データ表示
     cv2.putText(frame, f"tilt: {tilt_angle:.2f}", (10, 30), cv2.FONT_HERSHEY_SIMPLEX, 0.8, (0, 255, 0), 2)
