@@ -171,9 +171,9 @@ while True:
         print("キャリブレーション中・・・")
 
     # dを押したらデータ表示
-        if key == ord("d"):
-    
-            show_debug = not show_debug
+    if key == ord("d"):
+
+        show_debug = not show_debug
     
     # キャリブレーションの保存
     if calibrating: 
