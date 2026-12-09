@@ -5,12 +5,22 @@ from mediapipe.tasks.python import vision
 import cv2
 import csv
 from calc import tilt, distance, angle_score, ratio_score
-    
-cap = cv2.VideoCapture(0)
+from datetime import datetime
+import os
 
-f = open("posture_log.csv", "w", newline="")
+# logsファイルを作成
+os.makedirs("logs", exist_ok=True)
+
+# 現在時刻をファイル名に
+stamp = datetime.now().strftime("%Y%m%d_%H%M%S")
+filename = f"logs/posture_{stamp}.csv"
+
+# 姿勢判定のベース用ファイル
+f = open(filename, "w", newline="")
 writer = csv.writer(f)
 writer.writerow(["sec", "score"])
+
+cap = cv2.VideoCapture(0)
 
 # 0=鼻、7=左耳、8=右耳、11=左肩、12=右肩
 body_num = [0, 7, 8, 11, 12]

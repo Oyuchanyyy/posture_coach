@@ -224,3 +224,5 @@ __marimo__/
 
 # 姿勢の記録（個人データ）
 posture_log.csv
+
+logs/
