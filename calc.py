@@ -1,5 +1,8 @@
 import math
 
+NECK_WEIGHT = 2.5
+TILT_WEIGHT = 2.5
+
 # 肩の傾き
 def tilt(landmarks, w, h):
 
@@ -52,7 +55,7 @@ def distance(landmarks, w, h):
 def angle_score(angle):
 
     # お手本との角度の差
-    angle_point = angle * 5
+    angle_point = angle * NECK_WEIGHT
 
     return angle_point
 
@@ -66,6 +69,6 @@ def ratio_score(ratio):
     ratio = int(min(100, ratio))
 
     # 縮んだ割合1%ごとに-5点
-    ratio_point = ratio * 5
+    ratio_point = ratio * TILT_WEIGHT
 
-    return ratio_point    
+    return ratio_point
