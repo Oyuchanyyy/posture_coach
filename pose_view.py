@@ -7,6 +7,24 @@ import csv
 from calc import tilt, distance, angle_score, ratio_score
 from datetime import datetime
 import os
+from advisor import ave_onset
+
+# デフォルト25分、崩れ始める時間の5分前、最低5分
+DEFAULT = 25 * 60
+BEFORE_BREAK = 5 * 60
+MIN_BREAK = 5 * 60
+
+onset = ave_onset("logs")
+
+# 崩れ始める時間が無ければ25分、あれば5分前
+if onset is None:
+
+    break_sec = DEFAULT
+
+else:
+
+    # 最低5分までは警告を出さないようにする
+    break_sec = max(MIN_BREAK, onset - BEFORE_BREAK)
 
 # logsファイルを作成
 os.makedirs("logs", exist_ok=True)
@@ -197,6 +215,11 @@ while True:
 
         # 開発者用データの表示
         status = f"Score: {total_score}"
+
+    # 計測開始から計算済みの崩れ始める時間までに警告を表示
+    if log_start is not None and time.monotonic() - log_start >= break_sec:
+
+        cv2.putText(frame, "BREAK TIME", (10, 300), cv2.FONT_HERSHEY_SIMPLEX, 1.0, (0, 255, 255), 3)
 
     # 開発者用データ表示
     if show_debug:

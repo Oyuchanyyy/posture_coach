@@ -1,4 +1,5 @@
 import csv
+import glob
 
 # N未満を不良姿勢、M秒続けば崩れている
 BAD_SCORE = 70
@@ -9,7 +10,7 @@ def find(path):
 
     bad_start = None
 
-    # sample_logsにcsvが入る
+    # csvを開く
     with open(path, newline="") as f:
 
         reader = csv.reader(f)
@@ -42,4 +43,30 @@ def find(path):
 
     return None
 
-print(find("logs/posture_20261210_121636.csv"))
+# 崩れ始め時間の平均処理
+def ave_onset(folder):
+
+    # 各csvファイルのデータ保管用
+    onsets = []
+
+    # 各々のcsvファイルから崩れ始める時間を抽出
+    for path in glob.glob(f"{folder}/*.csv"):
+
+        onset = find(path)
+
+        # Noneでなかったらデータを追加
+        if onset is not None:
+
+            onsets.append(onset)
+
+    # 全く何もなければそのまま返す
+    if len(onsets) == 0:
+
+        return None
+
+    # 崩れ始めの時間の平均を返す
+    return sum(onsets) / len(onsets)
+
+if __name__ == "__main__":
+
+    print(ave_onset("logs"))
