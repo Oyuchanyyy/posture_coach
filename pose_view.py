@@ -166,6 +166,7 @@ while True:
 
             elapsed = int(now - log_start)
             writer.writerow([elapsed, total_score])
+            f.flush()
             last_log = now
         
     # スコア70未満が5秒続いたら警告
