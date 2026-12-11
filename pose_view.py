@@ -8,7 +8,17 @@ from calc import tilt, distance, angle_score, ratio_score
 from datetime import datetime
 import os
 from advisor import ave_onset
-from ui import draw_txts
+from ui import draw_txts, draw_buttons, hit_buttons
+
+# マウスのクリック操作
+def on_mouse(event, x, y, flags, param):
+
+    global click
+
+    # 左クリックされたらそこの座標をclickに保存
+    if event == cv2.EVENT_LBUTTONDOWN:
+
+        click = hit_buttons(x, y)
 
 # デフォルト25分、崩れ始める時間の5分前、最低5分
 DEFAULT = 25 * 60
@@ -44,6 +54,7 @@ f.flush()
 cv2.namedWindow("Posture Coach", cv2.WINDOW_NORMAL | cv2.WINDOW_KEEPRATIO)
 cv2.resizeWindow("Posture Coach", 1280, 720)
 cv2.setWindowProperty("Posture Coach", cv2.WND_PROP_TOPMOST, 1)
+cv2.setMouseCallback("Posture Coach", on_mouse)
 
 # カメラの解像度設定とカメラが開くまでの時間
 t = time.perf_counter()
@@ -68,6 +79,7 @@ options = vision.PoseLandmarkerOptions(
 )
 landmarker = vision.PoseLandmarker.create_from_options(options)
 
+# 各変数の初期化
 calib_start = None
 tilt_angle = 0.0
 neck_ratio = 0.0
@@ -84,6 +96,8 @@ show_debug = False
 
 log_start = None
 last_log = None
+
+click = None
 
 print("cキーでキャリブレーション")
 
@@ -129,15 +143,20 @@ while True:
         tilt_angle = tilt(landmarks, w, h)
         neck_ratio = distance(landmarks, w, h)
 
-    # qを押したら終了
     key = cv2.waitKey(1) & 0xFF
-    
-    if key == ord("q"):
+
+    action = click
+
+    # すぐ空に戻さないと連続で押してしまう
+    click = None
+
+    # qを押すか、quitボタンで終了    
+    if key == ord("q") or action == "quit":
     
         break
 
     # cを押してかつcalibrating = Falseならキャリブレーション開始
-    if key == ord("c") and not calibrating:
+    if (key == ord("c") or action == "calib") and not calibrating:
 
         # 初期化
         calib_start = time.monotonic()
@@ -148,7 +167,7 @@ while True:
         print("キャリブレーション中・・・")
 
     # dを押したらデータ表示
-    if key == ord("d"):
+    if key == ord("d") or action == "debug":
 
         show_debug = not show_debug
     
@@ -245,8 +264,11 @@ while True:
         txts.append((f"total_score: {total_score}", (10, 190), 28, (0, 255, 0)))
 
     # 画面状態の表示(左から、文字、位置、大きさ、RGB)
-    txts.append((status, (20, 650), 40, (255, 70, 70)))
+    txts.append((status, (20, 590), 40, (255, 70, 70)))
 
+    # ボタンの表示
+    draw_buttons(frame, txts)
+    
     frame = draw_txts(frame, txts)
     
     # 点の表示

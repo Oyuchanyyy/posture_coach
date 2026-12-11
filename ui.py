@@ -5,6 +5,37 @@ from PIL import Image, ImageDraw, ImageFont
 # 使用フォント
 FONT_PATH = "C:/Windows/Fonts/BIZ-UDGothicB.ttc"
 
+# ボタンの設定
+BUTTONS = [
+
+    # x1,y1,x2,y2
+    ("calib", "正しい姿勢を登録", (20, 650, 300, 705)),
+    ("debug", "詳細", (320, 650, 440, 705)),
+    ("quit", "終了", (460, 650, 580, 705)),
+]
+
+# ボタンの描画
+def draw_buttons(frame, txts):
+
+    # 文字はtxtsに追加
+    for name, label, (x1, y1, x2, y2) in BUTTONS:
+
+        cv2.rectangle(frame, (x1, y1), (x2, y2), (60, 60, 60), -1)
+        txts.append((label, (x1 + 20, y1 + 12), 30, (255, 255, 255)))
+
+# クリックした範囲がどこかを判定し、ボタンのlabelを返す
+def hit_buttons(x, y):
+
+    for name, label, (x1, y1, x2, y2) in BUTTONS:
+
+        # クリックした箇所が範囲内であるか
+        if x1 <= x <= x2 and y1 <= y <= y2:
+
+            return name
+
+    # ボタンが押されていなければNone
+    return None
+
 # フォントの読み込みで重くならないよう、一度覚えておく
 _fonts = {}
 
