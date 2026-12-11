@@ -24,6 +24,7 @@ def on_mouse(event, x, y, flags, param):
 DEFAULT = 25 * 60
 BEFORE_BREAK = 5 * 60
 MIN_BREAK = 5 * 60
+MIN_LOG_SEC = 3 * 60
 
 onset = ave_onset("logs")
 
@@ -93,6 +94,7 @@ calibrating = False
 total_score = 100
 bad_start = None
 show_debug = False
+elapsed = 0
 
 log_start = None
 last_log = None
@@ -274,7 +276,8 @@ try:
 
         # 開発者用データ表示
         if show_debug:
-                
+
+            frame = draw_panel(frame, 0, 0, 270, 240)    
             txts.append((f"tilt: {tilt_angle:.2f}", (10, 30), 28, (0, 255, 0)))
             txts.append((f"ratio: {neck_ratio:.2f}", (10, 70), 28, (0, 255, 0)))
             txts.append((f"diff_angle: {diff_angle:.2f}", (10, 110), 28, (0, 255, 0)))
@@ -303,3 +306,9 @@ finally:
     landmarker.close()
     cap.release()
     cv2.destroyAllWindows()
+
+    # データの記録が3分未満の場合、csvファイルを削除
+    if elapsed < MIN_LOG_SEC:
+
+        os.remove(filename)
+        print("記録が短いため、保存しませんでした")
