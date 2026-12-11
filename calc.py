@@ -54,8 +54,8 @@ def distance(landmarks, w, h):
 
 def angle_score(angle):
 
-    # お手本との角度の差
-    angle_point = angle * TILT_WEIGHT
+    # 1度ごとに2.5点減点
+    angle_point = min(100, angle * TILT_WEIGHT)
 
     return angle_point
 
@@ -64,11 +64,10 @@ def ratio_score(ratio):
     # %に直す
     ratio *= 100
 
-    # 0 < ratio < 100
+    # 0 < ratio
     ratio = int(max(0, ratio))
-    ratio = int(min(100, ratio))
 
-    # 縮んだ割合1%ごとに-5点
-    ratio_point = ratio * NECK_WEIGHT
+    # 縮んだ割合1%ごとに2.5点減点
+    ratio_point = min(100, ratio * NECK_WEIGHT)
 
     return ratio_point
