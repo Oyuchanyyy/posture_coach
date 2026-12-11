@@ -14,7 +14,11 @@ def find(path):
     with open(path, newline="") as f:
 
         reader = csv.reader(f)
-        next(reader)
+
+        # 見出し以外の1行も何もなかったら崩れ始めは無しと判断
+        if next(reader, None) is None:
+
+            return None
 
         # 1行ずつ読む
         for row in reader:

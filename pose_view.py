@@ -8,6 +8,7 @@ from calc import tilt, distance, angle_score, ratio_score
 from datetime import datetime
 import os
 from advisor import ave_onset
+from ui import draw_txts
 
 # デフォルト25分、崩れ始める時間の5分前、最低5分
 DEFAULT = 25 * 60
@@ -37,15 +38,19 @@ filename = f"logs/posture_{stamp}.csv"
 f = open(filename, "w", newline="")
 writer = csv.writer(f)
 writer.writerow(["sec", "score"])
+f.flush()
 
 # 表示Windowの設定
 cv2.namedWindow("Posture Coach", cv2.WINDOW_NORMAL | cv2.WINDOW_KEEPRATIO)
 cv2.resizeWindow("Posture Coach", 1280, 720)
 cv2.setWindowProperty("Posture Coach", cv2.WND_PROP_TOPMOST, 1)
 
-cap = cv2.VideoCapture(0)
+# カメラの解像度設定とカメラが開くまでの時間
+t = time.perf_counter()
+cap = cv2.VideoCapture(0, cv2.CAP_DSHOW)
 cap.set(cv2.CAP_PROP_FRAME_WIDTH, 1280)
 cap.set(cv2.CAP_PROP_FRAME_HEIGHT, 720)
+print("カメラ準備:", round(time.perf_counter() - t, 2), "秒")
 
 # 0=鼻、7=左耳、8=右耳、11=左肩、12=右肩
 body_num = [0, 7, 8, 11, 12]
@@ -205,40 +210,44 @@ while True:
 
         bad_start = None
 
+    txts = []
+
     if bad_start is not None and time.monotonic() - bad_start >= 5.0:
 
-        cv2.putText(frame, "Fix your posture!", (10, 200), cv2.FONT_HERSHEY_SIMPLEX, 1.0, (0, 0, 255), 3)
+        txts.append(("不良姿勢", (20, 200), 48, (255, 70, 70)))
 
     # キャリブレーションの案内
     if calibrating:
 
-        status = "Calibrating..."     
+        status = "キャリブレーション中・・・"     
 
     elif ave_angle is None:
     
-        status = "Press C to calibrate"
+        status = "Cキーを押してから3秒間、正しい姿勢を登録します"
 
     else:
 
-        # 開発者用データの表示
+        # データの表示
         status = f"Score: {total_score}"
 
     # 計測開始から計算済みの崩れ始める時間までに警告を表示
     if log_start is not None and time.monotonic() - log_start >= break_sec:
 
-        cv2.putText(frame, "BREAK TIME", (10, 300), cv2.FONT_HERSHEY_SIMPLEX, 1.0, (0, 255, 255), 3)
+        txts.append(("休憩しましょう", (20, 300), 48, (255, 255, 0)))
 
     # 開発者用データ表示
     if show_debug:
             
-        cv2.putText(frame, f"tilt: {tilt_angle:.2f}", (10, 30), cv2.FONT_HERSHEY_SIMPLEX, 0.8, (0, 255, 0), 2)
-        cv2.putText(frame, f"ratio: {neck_ratio:.2f}", (10, 60), cv2.FONT_HERSHEY_SIMPLEX, 0.8, (0, 255, 0), 2)
-        cv2.putText(frame, f"diff_angle: {diff_angle:.2f}", (10, 90), cv2.FONT_HERSHEY_SIMPLEX, 0.8, (0, 255, 0), 2)
-        cv2.putText(frame, f"diff_ratio: {diff_ratio:.2f}", (10, 120), cv2.FONT_HERSHEY_SIMPLEX, 0.8, (0, 255, 0), 2)
-        cv2.putText(frame, f"total_score: {total_score}", (10, 150), cv2.FONT_HERSHEY_SIMPLEX, 0.8, (0, 255, 0), 2)
+        txts.append((f"tilt: {tilt_angle:.2f}", (10, 30), 28, (0, 255, 0)))
+        txts.append((f"ratio: {neck_ratio:.2f}", (10, 70), 28, (0, 255, 0)))
+        txts.append((f"diff_angle: {diff_angle:.2f}", (10, 110), 28, (0, 255, 0)))
+        txts.append((f"diff_ratio: {diff_ratio:.2f}", (10, 150), 28, (0, 255, 0)))
+        txts.append((f"total_score: {total_score}", (10, 190), 28, (0, 255, 0)))
 
-    # 画面状態の表示
-    cv2.putText(frame, status, (10, 250), cv2.FONT_HERSHEY_SIMPLEX, 1.0, (0, 255, 0), 2)
+    # 画面状態の表示(左から、文字、位置、大きさ、RGB)
+    txts.append((status, (20, 650), 40, (255, 70, 70)))
+
+    frame = draw_txts(frame, txts)
     
     # 点の表示
     cv2.imshow("Posture Coach", frame)

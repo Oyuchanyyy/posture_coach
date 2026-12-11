@@ -38,3 +38,10 @@ def test_find_notbad(tmp_path):
     scores = [90] * 100
     path = make_csv(tmp_path, scores)
     assert find(path) is None
+
+# csvが空っぽの時
+def test_find_empty(tmp_path):
+
+    path = tmp_path / "empty.csv"
+    path.write_text("")
+    assert find(path) is None
