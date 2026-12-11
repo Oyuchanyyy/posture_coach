@@ -38,7 +38,14 @@ f = open(filename, "w", newline="")
 writer = csv.writer(f)
 writer.writerow(["sec", "score"])
 
+# 表示Windowの設定
+cv2.namedWindow("Posture Coach", cv2.WINDOW_NORMAL | cv2.WINDOW_KEEPRATIO)
+cv2.resizeWindow("Posture Coach", 1280, 720)
+cv2.setWindowProperty("Posture Coach", cv2.WND_PROP_TOPMOST, 1)
+
 cap = cv2.VideoCapture(0)
+cap.set(cv2.CAP_PROP_FRAME_WIDTH, 1280)
+cap.set(cv2.CAP_PROP_FRAME_HEIGHT, 720)
 
 # 0=鼻、7=左耳、8=右耳、11=左肩、12=右肩
 body_num = [0, 7, 8, 11, 12]
