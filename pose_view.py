@@ -8,7 +8,7 @@ from calc import tilt, distance, angle_score, ratio_score
 from datetime import datetime
 import os
 from advisor import ave_onset, BAD_SCORE
-from ui import draw_txts, draw_buttons, hit_buttons, fit_size
+from ui import draw_txts, draw_buttons, hit_buttons, fit_size, draw_panel
 
 # マウスのクリック操作
 def on_mouse(event, x, y, flags, param):
@@ -283,12 +283,14 @@ try:
 
         size = fit_size(status, 1240, 40)
 
-        # 画面状態の表示(左から、文字、位置、大きさ、RGB)
+        # 画面状態の表示
         txts.append((status, (20, 590), size, status_color))
+
+        # 文字に帯の追加
+        frame = draw_panel(frame, 0, 570, 1280, 720)
 
         # ボタンの表示
         draw_buttons(frame, txts)
-        
         frame = draw_txts(frame, txts)
         
         # 点の表示

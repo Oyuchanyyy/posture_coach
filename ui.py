@@ -81,3 +81,13 @@ def fit_size(text, max_width, size):
         size -= 2
 
     return size
+
+# 文字の帯
+def draw_panel(frame, x1, y1, x2, y2, alpha=0.6):
+
+    overlay = frame.copy()
+
+    # overlayとframeを混ぜる。alphaは混ぜる比率
+    cv2.rectangle(overlay, (x1, y1), (x2, y2), (0, 0, 0), -1)
+    
+    return cv2.addWeighted(overlay, alpha, frame, 1 - alpha, 0)
