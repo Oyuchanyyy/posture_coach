@@ -17,11 +17,22 @@ BUTTONS = [
 # ボタンの描画
 def draw_buttons(frame, txts):
 
+    size = 30
+
     # 文字はtxtsに追加
     for name, label, (x1, y1, x2, y2) in BUTTONS:
 
         cv2.rectangle(frame, (x1, y1), (x2, y2), (60, 60, 60), -1)
-        txts.append((label, (x1 + 20, y1 + 12), 30, (255, 255, 255)))
+
+        # 文字をボタン中央に調整
+        w = x2 - x1
+        h = y2 - y1
+        tw = get_font(size).getlength(label)
+
+        x = int(x1 + (w - tw) / 2)
+        y = int(y1 + (h - size) / 2)
+
+        txts.append((label, (x, y), size, (255, 255, 255)))
 
 # クリックした範囲がどこかを判定し、ボタンのlabelを返す
 def hit_buttons(x, y):
@@ -60,3 +71,13 @@ def draw_txts(frame, txts):
         draw.text(pos, txt, font=get_font(size), fill=color)
 
     return cv2.cvtColor(np.array(img), cv2.COLOR_RGB2BGR)
+
+# 文字が画面に収まる大きさを見つける
+def fit_size(text, max_width, size):
+
+    # 大きさを-2ずつ下げていく
+    while get_font(size).getlength(text) > max_width and size > 12:
+
+        size -= 2
+
+    return size

@@ -7,8 +7,8 @@ import csv
 from calc import tilt, distance, angle_score, ratio_score
 from datetime import datetime
 import os
-from advisor import ave_onset
-from ui import draw_txts, draw_buttons, hit_buttons
+from advisor import ave_onset, BAD_SCORE
+from ui import draw_txts, draw_buttons, hit_buttons, fit_size
 
 # マウスのクリック操作
 def on_mouse(event, x, y, flags, param):
@@ -101,181 +101,203 @@ click = None
 
 print("cキーでキャリブレーション")
 
-# ここからMediaPipeのメイン処理
-while True:
+try:
 
-    # ret=True or False、frame=480*640の表
-    ret, frame = cap.read()
+    # ここからMediaPipeのメイン処理
+    while True:
 
-    # カメラが動画をキャッチできるか
-    if not ret:
+        # ret=True or False、frame=480*640の表
+        ret, frame = cap.read()
 
-        print("can not catch movie")
-        break
+        # カメラが動画をキャッチできるか
+        if not ret:
 
-    # カメラ反転
-    frame = cv2.flip(frame, 1)
+            print("can not catch movie")
+            break
 
-    #骨格を推定
-    rgb = cv2.cvtColor(frame, cv2.COLOR_BGR2RGB)
-    mp_image = mp.Image(image_format=mp.ImageFormat.SRGB, data=rgb)
-    timestamp_ms = int(time.monotonic() * 1000)
-    result = landmarker.detect_for_video(mp_image, timestamp_ms)
+        # カメラ反転
+        frame = cv2.flip(frame, 1)
 
-    if result.pose_landmarks:
-    
-        # 体の点をそれぞれに取り出す
-        for i in body_num:
+        #骨格を推定
+        rgb = cv2.cvtColor(frame, cv2.COLOR_BGR2RGB)
+        mp_image = mp.Image(image_format=mp.ImageFormat.SRGB, data=rgb)
+        timestamp_ms = int(time.monotonic() * 1000)
+        result = landmarker.detect_for_video(mp_image, timestamp_ms)
 
-            # result.pose_landmarks[0]は人数指定、landmarks[i]で部位指定
-            landmarks = result.pose_landmarks[0]
-            body = landmarks[i]
-            h, w, _ = frame.shape
-
-            # 割合をピクセルに直す
-            x = int(body.x * w)
-            y = int(body.y * h)
-
-            # 点を描く
-            cv2.circle(frame, (x, y), 5, (0, 255, 0), -1)
-
-        # 傾きの角度と首の比率
-        tilt_angle = tilt(landmarks, w, h)
-        neck_ratio = distance(landmarks, w, h)
-
-    key = cv2.waitKey(1) & 0xFF
-
-    action = click
-
-    # すぐ空に戻さないと連続で押してしまう
-    click = None
-
-    # qを押すか、quitボタンで終了    
-    if key == ord("q") or action == "quit":
-    
-        break
-
-    # cを押してかつcalibrating = Falseならキャリブレーション開始
-    if (key == ord("c") or action == "calib") and not calibrating:
-
-        # 初期化
-        calib_start = time.monotonic()
-        calib_angle = []
-        calib_ratio = []
-        calibrating = True
+        if result.pose_landmarks:
         
-        print("キャリブレーション中・・・")
+            # 体の点をそれぞれに取り出す
+            for i in body_num:
 
-    # dを押したらデータ表示
-    if key == ord("d") or action == "debug":
+                # result.pose_landmarks[0]は人数指定、landmarks[i]で部位指定
+                landmarks = result.pose_landmarks[0]
+                body = landmarks[i]
+                h, w, _ = frame.shape
 
-        show_debug = not show_debug
-    
-    # キャリブレーションの保存
-    if calibrating: 
-    
-        calib_angle.append(tilt_angle)
-        calib_ratio.append(neck_ratio)
+                # 割合をピクセルに直す
+                x = int(body.x * w)
+                y = int(body.y * h)
 
-        # 3秒経ったらキャリブレーション終了
-        if time.monotonic() - calib_start >= 3.0:
+                # 点を描く
+                cv2.circle(frame, (x, y), 5, (0, 255, 0), -1)
+
+            # 傾きの角度と首の比率
+            tilt_angle = tilt(landmarks, w, h)
+            neck_ratio = distance(landmarks, w, h)
+
+        key = cv2.waitKey(1) & 0xFF
+
+        action = click
+
+        # すぐ空に戻さないと連続で押してしまう
+        click = None
+
+        # qを押すか、quitボタンで終了    
+        if key == ord("q") or action == "quit":
+        
+            break
+
+        # cを押してかつcalibrating = Falseならキャリブレーション開始
+        if (key == ord("c") or action == "calib") and not calibrating:
+
+            # 初期化
+            calib_start = time.monotonic()
+            calib_angle = []
+            calib_ratio = []
+            calibrating = True
             
-            # 首の角度と比率の平均
-            ave_angle = sum(calib_angle) / len(calib_angle)
-            ave_ratio = sum(calib_ratio) / len(calib_ratio)
+            print("キャリブレーション中・・・")
 
-            print("キャリブレーション完了")
-            calibrating = False
+        # dを押したらデータ表示
+        if key == ord("d") or action == "debug":
+
+            show_debug = not show_debug
         
-    # 角度と比率の平均の値が入ってなければ入らない
-    if ave_angle is not None and ave_ratio is not None:
-
-        # キャリブレーションとリアルタイムの姿勢の差
-        diff_angle = abs(ave_angle - tilt_angle)
-        diff_ratio = ave_ratio - neck_ratio
-
-        # 首の縮んだ割合
-        per_ratio = (ave_ratio - neck_ratio) / ave_ratio
-
-        # 姿勢のスコア（減点方式）
-        total_score = 100 - ratio_score(per_ratio) - angle_score(diff_angle)
-
-        # 0 < total_score < 100
-        total_score = int(max(0, total_score))
-        total_score = int(min(100, total_score))
-
-        now = time.monotonic()
-
-        # 値を.csvに保存
-        if log_start is None:
-
-            log_start = now
-
-        if last_log is None or now - last_log >= 1.0:
-
-            elapsed = int(now - log_start)
-            writer.writerow([elapsed, total_score])
-            f.flush()
-            last_log = now
+        # キャリブレーションの保存
+        if calibrating: 
         
-    # スコア70未満が5秒続いたら警告
-    if total_score < 70:
+            calib_angle.append(tilt_angle)
+            calib_ratio.append(neck_ratio)
 
-        if bad_start is None:
+            # 3秒経ったらキャリブレーション終了
+            if time.monotonic() - calib_start >= 3.0:
+                
+                # 首の角度と比率の平均
+                ave_angle = sum(calib_angle) / len(calib_angle)
+                ave_ratio = sum(calib_ratio) / len(calib_ratio)
 
-            bad_start = time.monotonic()
-
-    else:
-
-        bad_start = None
-
-    txts = []
-
-    if bad_start is not None and time.monotonic() - bad_start >= 5.0:
-
-        txts.append(("不良姿勢", (20, 200), 48, (255, 70, 70)))
-
-    # キャリブレーションの案内
-    if calibrating:
-
-        status = "キャリブレーション中・・・"     
-
-    elif ave_angle is None:
-    
-        status = "Cキーを押してから3秒間、正しい姿勢を登録します"
-
-    else:
-
-        # データの表示
-        status = f"Score: {total_score}"
-
-    # 計測開始から計算済みの崩れ始める時間までに警告を表示
-    if log_start is not None and time.monotonic() - log_start >= break_sec:
-
-        txts.append(("休憩しましょう", (20, 300), 48, (255, 255, 0)))
-
-    # 開発者用データ表示
-    if show_debug:
+                print("キャリブレーション完了")
+                calibrating = False
             
-        txts.append((f"tilt: {tilt_angle:.2f}", (10, 30), 28, (0, 255, 0)))
-        txts.append((f"ratio: {neck_ratio:.2f}", (10, 70), 28, (0, 255, 0)))
-        txts.append((f"diff_angle: {diff_angle:.2f}", (10, 110), 28, (0, 255, 0)))
-        txts.append((f"diff_ratio: {diff_ratio:.2f}", (10, 150), 28, (0, 255, 0)))
-        txts.append((f"total_score: {total_score}", (10, 190), 28, (0, 255, 0)))
+        # 角度と比率の平均の値が入ってなければ入らない
+        if ave_angle is not None and ave_ratio is not None:
 
-    # 画面状態の表示(左から、文字、位置、大きさ、RGB)
-    txts.append((status, (20, 590), 40, (255, 70, 70)))
+            # キャリブレーションとリアルタイムの姿勢の差
+            diff_angle = abs(ave_angle - tilt_angle)
+            diff_ratio = ave_ratio - neck_ratio
 
-    # ボタンの表示
-    draw_buttons(frame, txts)
-    
-    frame = draw_txts(frame, txts)
-    
-    # 点の表示
-    cv2.imshow("Posture Coach", frame)
+            # 首の縮んだ割合
+            per_ratio = (ave_ratio - neck_ratio) / ave_ratio
 
-f.close()
+            # 姿勢のスコア（減点方式）
+            total_score = 100 - ratio_score(per_ratio) - angle_score(diff_angle)
 
-# カメラを閉じる
-cap.release()
-cv2.destroyAllWindows()
+            # 0 < total_score < 100
+            total_score = int(max(0, total_score))
+            total_score = int(min(100, total_score))
+
+            now = time.monotonic()
+
+            # 値を.csvに保存
+            if log_start is None:
+
+                log_start = now
+
+            if last_log is None or now - last_log >= 1.0:
+
+                elapsed = int(now - log_start)
+                writer.writerow([elapsed, total_score])
+                f.flush()
+                last_log = now
+            
+        # スコア70未満が5秒続いたら警告
+        if total_score < BAD_SCORE:
+
+            if bad_start is None:
+
+                bad_start = time.monotonic()
+
+        else:
+
+            bad_start = None
+
+        txts = []
+
+        if bad_start is not None and time.monotonic() - bad_start >= 5.0:
+
+            txts.append(("不良姿勢", (20, 200), 48, (255, 70, 70)))
+
+        # キャリブレーションの案内
+        if calibrating:
+
+            status = "キャリブレーション中・・・"
+            
+            # 黄色
+            status_color = (255, 255, 0)
+
+        elif ave_angle is None:
+        
+            status = "「正しい姿勢登録ボタン」を押してから、3秒間正しい姿勢を維持してください"
+
+            # 白
+            status_color = (255, 255, 255)
+
+        else:
+
+            # データの表示
+            status = f"Score: {total_score}"
+
+            if total_score >= BAD_SCORE:
+
+                # 緑
+                status_color = (80, 220, 120)
+
+            else:
+
+                # 赤
+                status_color = (255, 70, 70)
+
+        # 計測開始から計算済みの崩れ始める時間までに警告を表示
+        if log_start is not None and time.monotonic() - log_start >= break_sec:
+
+            txts.append(("休憩しましょう", (20, 300), 48, (255, 255, 0)))
+
+        # 開発者用データ表示
+        if show_debug:
+                
+            txts.append((f"tilt: {tilt_angle:.2f}", (10, 30), 28, (0, 255, 0)))
+            txts.append((f"ratio: {neck_ratio:.2f}", (10, 70), 28, (0, 255, 0)))
+            txts.append((f"diff_angle: {diff_angle:.2f}", (10, 110), 28, (0, 255, 0)))
+            txts.append((f"diff_ratio: {diff_ratio:.2f}", (10, 150), 28, (0, 255, 0)))
+            txts.append((f"total_score: {total_score}", (10, 190), 28, (0, 255, 0)))
+
+        size = fit_size(status, 1240, 40)
+
+        # 画面状態の表示(左から、文字、位置、大きさ、RGB)
+        txts.append((status, (20, 590), size, status_color))
+
+        # ボタンの表示
+        draw_buttons(frame, txts)
+        
+        frame = draw_txts(frame, txts)
+        
+        # 点の表示
+        cv2.imshow("Posture Coach", frame)
+
+finally:
+
+    # 終了処理
+    f.close()
+    landmarker.close()
+    cap.release()
+    cv2.destroyAllWindows()
