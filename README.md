@@ -93,3 +93,7 @@ python -m pytest tests
 | ui.py | このファイルでソフトのUIを決定しています。 |
 | graph.py | このファイルでグラフの作成を行っています。データを見えるようにすることで、自身の崩れ始めるタイミングを確認することができます。 |
 | tests/ | ここに置かれているファイルで計算と判定が正しいか確認を行い、デバッグに役立てます。 |
+
+## 使用したモデル
+
+`models/pose_landmarker_lite.task`は、Googleの[MediaPipe](https://github.com/google-ai-edge/mediapipe)で公開されているモデルです（Apache License 2.0）。
