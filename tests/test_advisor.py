@@ -15,7 +15,7 @@ def make_csv(folder, scores):
     path.write_text("\n".join(lines))
     return path
 
-# 崩れ始めが10秒からの時
+# 崩れ始めが20秒からの時
 def test_find_onset(tmp_path):
 
     # 10秒は90点、その後110秒は50点

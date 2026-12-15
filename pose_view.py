@@ -8,7 +8,7 @@ from calc import tilt, distance, angle_score, ratio_score
 from datetime import datetime
 import os
 from advisor import ave_onset, BAD_SCORE
-from ui import draw_txts, draw_buttons, hit_buttons, fit_size, draw_panel
+from ui import draw_txts, draw_buttons, hit_buttons, fit_size, draw_panel, draw_banner
 
 # マウスのクリック操作
 def on_mouse(event, x, y, flags, param):
@@ -20,11 +20,11 @@ def on_mouse(event, x, y, flags, param):
 
         click = hit_buttons(x, y)
 
-# デフォルト25分、崩れ始める時間の2分前、最低5分
-DEFAULT = 25 * 60
-BEFORE_BREAK = 2 * 60
-MIN_BREAK = 5 * 60
-MIN_LOG_SEC = 3 * 60
+DEFAULT = 25 * 60       # 記録なしの場合の休憩までのデフォルトの時間
+BEFORE_BREAK = 2 * 60   # 崩れ始めを何秒前に促進するかの時間
+MIN_BREAK = 5 * 60      # 休憩促進までの時間
+MIN_LOG_SEC = 3 * 60    # 記録を残す最低時間
+AWAY_SEC = 60           # カメラから離れている時間
 
 onset = ave_onset("logs")
 
@@ -80,25 +80,36 @@ options = vision.PoseLandmarkerOptions(
 )
 landmarker = vision.PoseLandmarker.create_from_options(options)
 
-# 各変数の初期化
-calib_start = None
+# 姿勢
 tilt_angle = 0.0
 neck_ratio = 0.0
-ave_angle = None
-ave_ratio = None
 diff_angle = 0.0
 diff_ratio = 0.0
+total_score = 100
+
+# キャリブレーション
+calibrating = False
+calib_start = None
 calib_angle = []
 calib_ratio = []
-calibrating = False
-total_score = 100
-bad_start = None
-show_debug = False
-elapsed = 0
+ave_angle = None
+ave_ratio = None
 
+# 時刻
+bad_start = None
+good_start = None
+break_start = None
+last_view = None
 log_start = None
 last_log = None
 
+# csv
+elapsed = 0
+
+# 画面
+show_debug = False
+
+# 操作
 click = None
 
 print("cキーでキャリブレーション")
@@ -147,6 +158,16 @@ try:
             tilt_angle = tilt(landmarks, w, h)
             neck_ratio = distance(landmarks, w, h)
 
+        # 座標が読み込まれていれば現在の時刻
+        if result.pose_landmarks:
+
+            last_view = time.monotonic()
+
+        # 1分以上座標を読み込めなければ初期化
+        elif last_view is not None and time.monotonic() - last_view >= AWAY_SEC:
+
+            break_start = None
+
         key = cv2.waitKey(1) & 0xFF
 
         action = click
@@ -177,7 +198,7 @@ try:
         
         # キャリブレーションの保存
         if calibrating: 
-        
+
             calib_angle.append(tilt_angle)
             calib_ratio.append(neck_ratio)
 
@@ -196,8 +217,8 @@ try:
                 print("キャリブレーション完了")
                 calibrating = False
             
-        # 角度と比率の平均の値が入ってなければ入らない
-        if ave_angle is not None and ave_ratio is not None:
+        # 角度と比率の平均と休憩時間の値が入ってなければ入らない
+        if ave_angle is not None and ave_ratio is not None and result.pose_landmarks:
 
             # キャリブレーションとリアルタイムの姿勢の差
             diff_angle = abs(ave_angle - tilt_angle)
@@ -220,6 +241,10 @@ try:
 
                 log_start = now
 
+            if break_start is None:
+            
+                break_start = now
+
             if last_log is None or now - last_log >= 1.0:
 
                 elapsed = int(now - log_start)
@@ -227,8 +252,10 @@ try:
                 f.flush()
                 last_log = now
             
-        # スコア70未満が5秒続いたら警告
-        if total_score < BAD_SCORE:
+        # スコア70未満が5秒続いたら警告、1秒以内の途切れはスルー
+        if result.pose_landmarks and total_score < BAD_SCORE:
+
+            good_start = None
 
             if bad_start is None:
 
@@ -236,13 +263,20 @@ try:
 
         else:
 
-            bad_start = None
+            if good_start is None:
+
+                good_start = time.monotonic()
+
+            if time.monotonic() - good_start >= 1.0:
+
+                bad_start = None
 
         txts = []
 
+        # 姿勢が崩れている場合の警告
         if bad_start is not None and time.monotonic() - bad_start >= 5.0:
 
-            txts.append(("不良姿勢", (20, 200), 48, (255, 70, 70)))
+            frame = draw_banner(frame, txts, "姿勢が崩れています", 20, (60, 60, 220))
 
         # キャリブレーションの案内
         if calibrating:
@@ -275,9 +309,9 @@ try:
                 status_color = (255, 70, 70)
 
         # 計測開始から計算済みの崩れ始める時間までに警告を表示
-        if log_start is not None and time.monotonic() - log_start >= break_sec:
+        if break_start is not None and time.monotonic() - break_start >= break_sec:
 
-            txts.append(("休憩しましょう", (20, 300), 48, (255, 255, 0)))
+            frame = draw_banner(frame, txts, "休憩しましょう", 100, (0, 120, 240))
 
         # 開発者用データ表示
         if show_debug:
