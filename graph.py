@@ -1,23 +1,8 @@
 import csv
 import matplotlib.pyplot as plt
 from advisor import find, BAD_SCORE
-
-# 平均の秒数
-WINDOW = 30
-
-# 移動平均
-def mov_ave(values):
-
-    result = []
-
-    for i in range(len(values)):
-
-        # 直前30秒を平均した値をリストに
-        start = max(0, i - WINDOW + 1)
-        window = values[start:i + 1]
-        result.append(sum(window) / len(window))
-
-    return result
+import glob
+from calc import mov_ave
 
 # graphの表示
 def show_graph(path):
@@ -58,8 +43,17 @@ def show_graph(path):
 
     # グラフの保存、表示等
     plt.legend()
-    plt.savefig("docs/graph.png")
+    plt.savefig(path.replace(".csv", ".png"))
     plt.show()
 
 if __name__ == "__main__":
-    show_graph("logs/posture_20261210_121636.csv")
+
+    # 記録順に変更
+    paths = sorted(glob.glob("logs/*.csv"))
+
+    # 記録が無ければサンプルを使用
+    if len(paths) == 0:
+
+        paths = ["sample_logs/posture_20261214_160611.csv"]
+
+    show_graph(paths[-1])

@@ -1,7 +1,11 @@
 import math
 
+# 首の比率と傾きの角度の重み（1%,1度につき○点）
 NECK_WEIGHT = 2.5
 TILT_WEIGHT = 2.5
+
+# 平均の秒数
+WINDOW = 30
 
 # 肩の傾き
 def tilt(landmarks, w, h):
@@ -71,3 +75,17 @@ def ratio_score(ratio):
     ratio_point = min(100, ratio * NECK_WEIGHT)
 
     return ratio_point
+
+# 移動平均
+def mov_ave(values):
+
+    result = []
+
+    for i in range(len(values)):
+
+        # 直前30秒を平均した値をリストに
+        start = max(0, i - WINDOW + 1)
+        window = values[start:i + 1]
+        result.append(sum(window) / len(window))
+
+    return result

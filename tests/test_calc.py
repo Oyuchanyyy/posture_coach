@@ -15,7 +15,7 @@ def test_angle_score_limit():
 
     assert angle_score(50) == 100
 
-# 比率がマイナスの時は0点、100%を超えたときは点100点減点
+# 比率がマイナスの時は0点、100%を超えたときは100点減点
 def test_ratio_score_limit():
 
     assert ratio_score(-0.1) == 0

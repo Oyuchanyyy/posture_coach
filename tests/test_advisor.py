@@ -18,10 +18,10 @@ def make_csv(folder, scores):
 # 崩れ始めが10秒からの時
 def test_find_onset(tmp_path):
 
-    # 10秒は90点、その後70秒は50点
-    scores = [90] * 10 + [50] * 70
+    # 10秒は90点、その後110秒は50点
+    scores = [90] * 10 + [50] * 110
     path = make_csv(tmp_path, scores)
-    assert find(path) == 10
+    assert find(path) == 20
 
 # 姿勢が崩れても30秒で直ったとき
 def test_find_short(tmp_path):

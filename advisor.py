@@ -1,5 +1,6 @@
 import csv
 import glob
+from calc import mov_ave
 
 # N未満を不良姿勢、M秒続けば崩れている
 BAD_SCORE = 70
@@ -20,12 +21,19 @@ def find(path):
 
             return None
 
+        secs = []
+        scores = []
+
         # 1行ずつ読む
         for row in reader:
 
             # 1,2列目を数字にしておく
-            sec = int(row[0])
-            score = int(row[1])
+            secs.append(int(row[0]))
+            scores.append(int(row[1]))
+
+
+        # 平均した点数で判定
+        for sec, score in zip(secs, mov_ave(scores)):
 
             # スコアが70未満であるか
             if score < BAD_SCORE:

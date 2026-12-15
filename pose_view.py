@@ -20,15 +20,15 @@ def on_mouse(event, x, y, flags, param):
 
         click = hit_buttons(x, y)
 
-# デフォルト25分、崩れ始める時間の5分前、最低5分
+# デフォルト25分、崩れ始める時間の2分前、最低5分
 DEFAULT = 25 * 60
-BEFORE_BREAK = 5 * 60
+BEFORE_BREAK = 2 * 60
 MIN_BREAK = 5 * 60
 MIN_LOG_SEC = 3 * 60
 
 onset = ave_onset("logs")
 
-# 崩れ始める時間が無ければ25分、あれば5分前
+# 崩れ始める時間が無ければ25分、あれば2分前
 if onset is None:
 
     break_sec = DEFAULT
@@ -38,7 +38,7 @@ else:
     # 最低5分までは警告を出さないようにする
     break_sec = max(MIN_BREAK, onset - BEFORE_BREAK)
 
-# logsファイルを作成
+# logsフォルダを作成
 os.makedirs("logs", exist_ok=True)
 
 # 現在時刻をファイル名に
@@ -108,7 +108,7 @@ try:
     # ここからMediaPipeのメイン処理
     while True:
 
-        # ret=True or False、frame=480*640の表
+        # ret=True or False、frame=720*1280の表
         ret, frame = cap.read()
 
         # カメラが動画をキャッチできるか
@@ -188,6 +188,11 @@ try:
                 ave_angle = sum(calib_angle) / len(calib_angle)
                 ave_ratio = sum(calib_ratio) / len(calib_ratio)
 
+                if ave_ratio == 0:
+
+                    ave_angle = None
+                    ave_ratio = None
+
                 print("キャリブレーション完了")
                 calibrating = False
             
@@ -249,7 +254,7 @@ try:
 
         elif ave_angle is None:
         
-            status = "「正しい姿勢登録ボタン」を押してから、3秒間正しい姿勢を維持してください"
+            status = "「正しい姿勢を登録」ボタンを押してから、3秒間正しい姿勢を維持してください"
 
             # 白
             status_color = (255, 255, 255)

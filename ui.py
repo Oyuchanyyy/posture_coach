@@ -34,7 +34,7 @@ def draw_buttons(frame, txts):
 
         txts.append((label, (x, y), size, (255, 255, 255)))
 
-# クリックした範囲がどこかを判定し、ボタンのlabelを返す
+# クリックした範囲がどこかを判定し、ボタンのnameを返す
 def hit_buttons(x, y):
 
     for name, label, (x1, y1, x2, y2) in BUTTONS:
@@ -50,7 +50,7 @@ def hit_buttons(x, y):
 # フォントの読み込みで重くならないよう、一度覚えておく
 _fonts = {}
 
-# 指定したフォントサイズを返す
+# 指定したフォントを返す
 def get_font(size):
 
     # 読み込んだことのない大きさであれば記憶
